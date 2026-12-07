@@ -197,10 +197,16 @@ echo "isolated: the caller can't reach the callee at $callee_ip"
 
 # Every extra node must join and connect to the mesh. Its socket answers
 # /readyz with 200 once it is connected (released `status` reports only nodes
-# set up with `up`, and these start with flags).
+# set up with `up`, and these start with flags). Releases name it mesh.sock,
+# older ones agentmesh.sock.
 connected() {
-	[ -S "$work/$1/agentmesh.sock" ] &&
-		curl -sSf -o /dev/null --max-time 5 --unix-socket "$work/$1/agentmesh.sock" http://node/readyz 2>/dev/null
+	local socket
+	for socket in "$work/$1/mesh.sock" "$work/$1/agentmesh.sock"; do
+		[ -S "$socket" ] &&
+			curl -sSf -o /dev/null --max-time 5 --unix-socket "$socket" http://node/readyz 2>/dev/null &&
+			return 0
+	done
+	return 1
 }
 if [ ${#extras[@]} -gt 0 ]; then
 	waiting=("${extras[@]}")
